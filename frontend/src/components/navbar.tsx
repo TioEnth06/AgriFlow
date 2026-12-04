@@ -127,11 +127,9 @@ export function Navbar() {
             </span>
           )}
 
-          {persona.id === "lp" || persona.id === "operator" ? (
-            <Button variant="outline" size="sm" disabled={!canMint || minting} onClick={mintFaucet}>
-              {minting ? "Minting…" : "Get 10,000 Test USDC"}
-            </Button>
-          ) : null}
+          <Button variant="outline" size="sm" disabled={!canMint || minting} onClick={mintFaucet}>
+            {minting ? "Minting…" : "Get 10,000 Test USDC"}
+          </Button>
 
           <Button
             variant="ghost"

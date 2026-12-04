@@ -53,6 +53,19 @@ export function tradeTypeLabel(tradeType: number): string {
   return tradeType === TRADE_DOMESTIC ? "Domestic Offtake (GRN)" : "Export Trade (FOB/BL)";
 }
 
+export function farmCashNote(status: number): { label: string; detail: string } {
+  if (status >= 1) {
+    return {
+      label: "Farm cash recorded",
+      detail: "Farm cash is recorded. The pool has left funding.",
+    };
+  }
+  return {
+    label: "Awaiting farm payment",
+    detail: "Farm cash is recorded when the operator closes funding and pays suppliers.",
+  };
+}
+
 export function normalizeDeal(raw: unknown): Omit<Deal, "userInvestment" | "claimed"> | null {
   if (!raw || typeof raw !== "object") return null;
   const row = raw as Record<string, unknown>;

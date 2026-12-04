@@ -108,9 +108,6 @@ export function useDeals() {
     totalVolume: live ? (typeof volume === "bigint" ? volume : 0n) : MOCK_VOLUME,
     owner: ownerAddress,
     isOwner,
-    onSepolia,
-    isConnected,
-    address,
     contractsReady,
   };
 }

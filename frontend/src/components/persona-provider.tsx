@@ -22,6 +22,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (isPersonaId(saved)) setPersonaId(saved);
+    else if (saved) window.localStorage.removeItem(STORAGE_KEY);
   }, []);
 
   function setPersona(id: PersonaId) {

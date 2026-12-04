@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataNotice } from "@/components/data-notice";
 import { useDeals } from "@/hooks/use-deals";
-import { statusLabel, tradeTypeLabel } from "@/lib/deals";
+import { farmCashNote, statusLabel, tradeTypeLabel } from "@/lib/deals";
 import { formatDate, formatYield, ipfsUrl } from "@/lib/format";
 
 export function DealDetail({ id }: { id: string }) {
@@ -39,10 +39,7 @@ export function DealDetail({ id }: { id: string }) {
 
   const documentHref = ipfsUrl(deal.ipfsDocHash);
   const funding = deal.status === 0 && persona.id === "lp";
-  const farmNote =
-    deal.status >= 1
-      ? "Farm cash is recorded. The pool has left funding."
-      : "Farm cash is recorded when the operator closes funding and pays suppliers.";
+  const farmCash = farmCashNote(deal.status);
 
   return (
     <div className="space-y-6">
@@ -64,7 +61,7 @@ export function DealDetail({ id }: { id: string }) {
 
       <DataNotice reason={mode === "mock" ? reason : null} />
       <div className="space-y-2 rounded-md border border-border bg-muted/50 px-4 py-3 text-sm">
-        <p>{farmNote}</p>
+        <p>{farmCash.detail}</p>
         <p className="text-muted-foreground">
           The buyer’s offtake covers principal plus yield. The operator wallet deposits that settlement.
         </p>
@@ -121,15 +118,6 @@ export function DealDetail({ id }: { id: string }) {
                 <dd className="truncate font-mono text-xs">{deal.ipfsDocHash || "—"}</dd>
               </div>
             </dl>
-            {documentHref ? (
-              <Button variant="outline" asChild>
-                <a href={documentHref} target="_blank" rel="noreferrer">
-                  View offtake PO and inspection hash
-                </a>
-              </Button>
-            ) : (
-              <p className="text-sm text-muted-foreground">No document hash has been attached yet.</p>
-            )}
           </CardContent>
         </Card>
       </div>

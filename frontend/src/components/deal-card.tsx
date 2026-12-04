@@ -10,14 +10,14 @@ import { InvestDialog } from "@/components/invest-dialog";
 import { usePersona } from "@/components/persona-provider";
 import { PoolSplit } from "@/components/pool-split";
 import { SupplyChainStrip } from "@/components/supply-chain-strip";
-import { statusLabel, tradeTypeLabel, type Deal } from "@/lib/deals";
+import { farmCashNote, statusLabel, tradeTypeLabel, type Deal } from "@/lib/deals";
 import { formatYield } from "@/lib/format";
 
 export function DealCard({ deal }: { deal: Deal }) {
   const [open, setOpen] = useState(false);
   const { persona } = usePersona();
   const funding = deal.status === 0;
-  const farmerPaid = deal.status >= 1;
+  const farmCash = farmCashNote(deal.status);
 
   return (
     <Card className="flex h-full flex-col overflow-hidden">
@@ -44,26 +44,25 @@ export function DealCard({ deal }: { deal: Deal }) {
         </div>
 
         <p className="text-xs text-muted-foreground">
-          {farmerPaid ? "Farm cash recorded" : "Awaiting farm payment"}
+          {farmCash.label}
           {deal.ipfsDocHash ? " · Offtake proof on file" : ""}
         </p>
 
         <div className="mt-auto flex gap-2">
-          {persona.id === "lp" && funding ? (
-            <Button className="flex-1" onClick={() => setOpen(true)}>
-              Invest
+          {persona.id === "lp" ? (
+            <Button
+              className="flex-1"
+              variant={funding ? "default" : "secondary"}
+              disabled={!funding}
+              onClick={() => setOpen(true)}
+            >
+              {funding ? "Invest" : deal.status === 4 ? "Settled" : "Funding closed"}
             </Button>
-          ) : null}
-          {persona.id === "lp" && !funding ? (
-            <Button className="flex-1" variant="secondary" disabled>
-              {deal.status === 4 ? "Settled" : "Funding closed"}
-            </Button>
-          ) : null}
-          {persona.id === "operator" ? (
+          ) : (
             <Button className="flex-1" variant="outline" asChild>
               <Link href="/admin">Operator desk</Link>
             </Button>
-          ) : null}
+          )}
           <Button variant="outline" className="flex-1" asChild>
             <Link href={`/deal/${deal.id}`}>Details</Link>
           </Button>

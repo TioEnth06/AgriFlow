@@ -1,0 +1,13 @@
+node_modules/
+.tools/
+dist/
+cache/
+artifacts/
+typechain-types/
+coverage/
+.env
+.env.local
+.DS_Store
+next-env.d.ts
+frontend/.next/
+frontend/out/

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "@rainbow-me/rainbowkit/styles.css";
 import "./globals.css";
-import { Navbar } from "@/components/navbar";
 import { Providers } from "@/components/providers";
+import { SiteChrome } from "@/components/site-chrome";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -30,8 +30,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-screen bg-background font-sans text-foreground antialiased`}>
         <Providers>
-          <Navbar />
-          <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8">{children}</main>
+          <SiteChrome>{children}</SiteChrome>
         </Providers>
       </body>
     </html>

@@ -16,11 +16,6 @@ import { contractsReady, FAUCET_AMOUNT, usdcAddress } from "@/lib/contracts";
 import { txMessage } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const NAV_LINKS = [
-  { href: "/app", label: "App" },
-  { href: "/admin", label: "Admin" },
-] as const;
-
 export function Navbar() {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
@@ -36,6 +31,7 @@ export function Navbar() {
 
   const onSepolia = chainId === arbitrumSepolia.id;
   const canMint = Boolean(isConnected && onSepolia && contractsReady && usdcAddress && address);
+  const onAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
 
   async function mintFaucet() {
     if (!address || !usdcAddress || !publicClient) return;
@@ -68,21 +64,14 @@ export function Navbar() {
         </Link>
 
         <nav className="flex items-center gap-1">
-          {NAV_LINKS.map((link) => {
-            const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  "rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground",
-                  active && "bg-accent text-foreground"
-                )}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
+          {onAdmin ? (
+            <Link
+              href="/app"
+              className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              Back to App
+            </Link>
+          ) : null}
         </nav>
 
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">

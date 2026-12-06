@@ -70,3 +70,12 @@ export function txMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
   return "Transaction failed";
 }
+
+export function sepoliaTxUrl(hash: string): string {
+  return `https://sepolia.arbiscan.io/tx/${hash}`;
+}
+
+export function shortAddress(address: string): string {
+  if (address.length < 10) return address;
+  return `${address.slice(0, 6)}…${address.slice(-4)}`;
+}

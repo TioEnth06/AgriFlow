@@ -1,13 +1,24 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { DealCard } from "@/components/deal-card";
 import { DataNotice } from "@/components/data-notice";
-import { usePersona } from "@/components/persona-provider";
 import { Badge } from "@/components/ui/badge";
 import { useDeals } from "@/hooks/use-deals";
+import { TRADE_DOMESTIC, TRADE_EXPORT } from "@/lib/deals";
 import { formatUsd } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 const BACKING = "Backed by Verified Domestic & Export Purchase Orders (GRN / BL)";
+
+const FILTERS = [
+  { id: "all", label: "All Pools" },
+  { id: "domestic", label: "Domestic Offtake (GRN)" },
+  { id: "export", label: "Export Trade (FOB/BL)" },
+  { id: "settled", label: "Settled" },
+] as const;
+
+type FilterId = (typeof FILTERS)[number]["id"];
 
 const HOW_IT_WORKS = [
   {
@@ -31,7 +42,17 @@ const HOW_IT_WORKS = [
 
 export function Marketplace() {
   const { deals, mode, reason, isLoading, isError, totalVolume } = useDeals();
-  const { persona } = usePersona();
+  const [filter, setFilter] = useState<FilterId>("all");
+
+  const filtered = useMemo(() => {
+    return deals.filter((deal) => {
+      if (filter === "domestic") return deal.tradeType === TRADE_DOMESTIC;
+      if (filter === "export") return deal.tradeType === TRADE_EXPORT;
+      if (filter === "settled") return deal.status === 4;
+      return true;
+    });
+  }, [deals, filter]);
+
   const activePools = deals.filter((deal) => deal.status !== 4).length;
   const averageCycle =
     mode === "mock"
@@ -45,13 +66,11 @@ export function Marketplace() {
   return (
     <div className="space-y-8">
       <div className="space-y-3">
-        <p className="text-sm font-medium text-primary">
-          {persona.name} · {persona.role}
+        <h1 className="text-3xl font-semibold tracking-tight">Trade Finance Marketplace</h1>
+        <p className="max-w-2xl text-muted-foreground">
+          Short-cycle commodity pools. Deposit Mock USDC, then claim principal and yield after buyer settlement.
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">{persona.headline}</h1>
-        <p className="max-w-2xl text-muted-foreground">{persona.lede}</p>
         <p className="max-w-2xl text-sm font-medium text-foreground">{BACKING}</p>
-        <p className="max-w-2xl text-sm text-muted-foreground">{persona.summary}</p>
       </div>
 
       <section className="space-y-3">
@@ -78,17 +97,44 @@ export function Marketplace() {
 
       <DataNotice reason={reason} />
 
-      {isError ? <p className="text-sm text-destructive">Could not read deals from the vault. Check the network and contract address.</p> : null}
+      {isError ? (
+        <p className="text-sm text-destructive">Could not read deals from the vault. Check the network and contract address.</p>
+      ) : null}
+
+      <div
+        role="tablist"
+        aria-label="Pool filters"
+        className="flex w-full flex-wrap gap-1 rounded-lg border border-border bg-muted/40 p-1"
+      >
+        {FILTERS.map((item) => {
+          const selected = filter === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              className={cn(
+                "rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                selected ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              )}
+              onClick={() => setFilter(item.id)}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Loading pools…</p>
-      ) : deals.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
-          No trade pools yet. The operator can open one from the admin panel.
+          No trade pools match this filter.
         </p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {deals.map((deal) => (
+          {filtered.map((deal) => (
             <DealCard key={deal.id} deal={deal} />
           ))}
         </div>

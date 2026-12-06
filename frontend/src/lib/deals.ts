@@ -20,27 +20,32 @@ export type Deal = {
 export const STATUS_STEPS = [
   {
     id: 0,
-    label: "Pool Funded (USDC Locked)",
-    detail: "Liquidity providers lock Mock USDC into the pool.",
+    enumKey: "FUNDING",
+    label: "Pool Open & USDC Escrowed on Arbitrum",
+    detail: "Liquidity providers lock Mock USDC into the pool on Arbitrum Sepolia.",
   },
   {
     id: 1,
-    label: "Cash Disbursed to Farmers (Local Off-Ramp)",
-    detail: "Raise is paid to suppliers for the raw commodity.",
+    enumKey: "CASH_DISBURSED",
+    label: "100% Cash Disbursed to Farmers (Compliant Local Off-Ramp)",
+    detail: "Raise is paid to suppliers for the raw commodity via a compliant local off-ramp.",
   },
   {
     id: 2,
-    label: "Processing & Quality Control (QC)",
-    detail: "The lot is processed and checked against the purchase order.",
+    enumKey: "PROCESSING",
+    label: "Sorting, Drying & Quality Control (QC)",
+    detail: "The lot is processed and checked against the domestic or export purchase order.",
   },
   {
     id: 3,
-    label: "Delivered & Verified (GRN / BAST / BL Uploaded)",
+    enumKey: "DELIVERED_POD_VERIFIED",
+    label: "Proof of Delivery Verified (Factory GRN/BAST or Export BL)",
     detail: "Proof of delivery is on file: a goods receipt for a domestic factory, or a bill of lading for export.",
   },
   {
     id: 4,
-    label: "Buyer Settled & Yield Claimable",
+    enumKey: "SETTLED",
+    label: "Buyer Payment Settled & Yield Claimable",
     detail: "Buyer funds are in the vault. Lenders can claim principal and yield.",
   },
 ] as const;
@@ -49,8 +54,30 @@ export function statusLabel(status: number): string {
   return STATUS_STEPS[status]?.label ?? "Unknown";
 }
 
+export function statusEnumKey(status: number): string {
+  return STATUS_STEPS[status]?.enumKey ?? "UNKNOWN";
+}
+
+export function cardStatusPill(status: number): string {
+  if (status === 0) return "Funding Open";
+  if (status === 4) return "Settled";
+  return "In Processing";
+}
+
 export function tradeTypeLabel(tradeType: number): string {
   return tradeType === TRADE_DOMESTIC ? "Domestic Offtake (GRN)" : "Export Trade (FOB/BL)";
+}
+
+export function tradeTypeBadgeLabel(tradeType: number): string {
+  return tradeType === TRADE_DOMESTIC ? "Domestic • GRN/BAST" : "Export • FOB/BL";
+}
+
+export function tradeTypeShortLabel(tradeType: number): string {
+  return tradeType === TRADE_DOMESTIC ? "Domestic GRN" : "Export BL";
+}
+
+export function offtakeTypeLabel(tradeType: number): string {
+  return tradeType === TRADE_DOMESTIC ? "Verified Factory PO" : "Export LC/FOB";
 }
 
 export function farmCashNote(status: number): { label: string; detail: string } {

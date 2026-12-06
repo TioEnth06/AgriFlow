@@ -1,10 +1,5 @@
-import type { Metadata } from "next";
-import { Portfolio } from "@/components/portfolio";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Portfolio",
-};
-
-export default function PortfolioPage() {
-  return <Portfolio />;
+export default function PortfolioRedirectPage() {
+  redirect("/app?tab=portfolio");
 }

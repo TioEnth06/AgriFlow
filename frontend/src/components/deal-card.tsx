@@ -1,74 +1,62 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CommodityArt } from "@/components/commodity-art";
-import { InvestDialog } from "@/components/invest-dialog";
-import { usePersona } from "@/components/persona-provider";
-import { PoolSplit } from "@/components/pool-split";
-import { SupplyChainStrip } from "@/components/supply-chain-strip";
-import { farmCashNote, statusLabel, tradeTypeLabel, type Deal } from "@/lib/deals";
-import { formatYield } from "@/lib/format";
+import {
+  TRADE_DOMESTIC,
+  cardStatusPill,
+  tradeTypeBadgeLabel,
+  type Deal,
+} from "@/lib/deals";
+import { formatUsdc, formatYield, progressPercent } from "@/lib/format";
 
 export function DealCard({ deal }: { deal: Deal }) {
-  const [open, setOpen] = useState(false);
-  const { persona } = usePersona();
-  const funding = deal.status === 0;
-  const farmCash = farmCashNote(deal.status);
+  const fundedPct = progressPercent(deal.raisedAmount, deal.targetAmount);
+  const tradeVariant = deal.tradeType === TRADE_DOMESTIC ? "domestic" : "export";
 
   return (
     <Card className="flex h-full flex-col overflow-hidden">
       <CommodityArt commodity={deal.commodity} className="h-24 rounded-none" />
-      <CardHeader>
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{deal.commodity}</p>
-          <Badge variant="outline">{statusLabel(deal.status)}</Badge>
+      <CardHeader className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={tradeVariant}>{tradeTypeBadgeLabel(deal.tradeType)}</Badge>
+          <Badge variant="outline">{cardStatusPill(deal.status)}</Badge>
         </div>
-        <CardTitle>{deal.name}</CardTitle>
-        <Badge variant="success" className="mt-2 w-fit">
-          {tradeTypeLabel(deal.tradeType)}
-        </Badge>
+        <CardTitle className="text-lg leading-snug">{deal.name}</CardTitle>
+        <p className="text-sm text-muted-foreground">{deal.commodity}</p>
       </CardHeader>
       <CardContent className="mt-auto flex flex-1 flex-col gap-4">
-        <SupplyChainStrip status={deal.status} tradeType={deal.tradeType} compact />
-        <PoolSplit deal={deal} />
+        <div className="grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <p className="text-xs text-muted-foreground">Cycle Duration</p>
+            <p className="font-medium">{deal.durationDays} Days</p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Fixed Yield</p>
+            <p className="font-mono font-medium">{formatYield(deal.yieldBps)} Net Yield</p>
+          </div>
+        </div>
 
-        <div className="rounded-md border border-border bg-muted/40 px-3 py-2">
-          <p className="text-xs text-muted-foreground">Fixed return</p>
-          <p className="font-mono text-lg font-semibold">
-            {formatYield(deal.yieldBps)} <span className="text-sm font-normal text-muted-foreground">in {deal.durationDays} days</span>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>Funding Progress</span>
+            <span className="font-mono text-foreground">{fundedPct.toFixed(0)}% Funded</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${fundedPct}% funded`}>
+            <div className="h-full bg-primary" style={{ width: `${fundedPct}%` }} />
+          </div>
+          <p className="font-mono text-sm">
+            ${formatUsdc(deal.raisedAmount, 0)} / ${formatUsdc(deal.targetAmount, 0)} USDC
           </p>
         </div>
 
-        <p className="text-xs text-muted-foreground">
-          {farmCash.label}
-          {deal.ipfsDocHash ? " · Offtake proof on file" : ""}
-        </p>
-
-        <div className="mt-auto flex gap-2">
-          {persona.id === "lp" ? (
-            <Button
-              className="flex-1"
-              variant={funding ? "default" : "secondary"}
-              disabled={!funding}
-              onClick={() => setOpen(true)}
-            >
-              {funding ? "Invest" : deal.status === 4 ? "Settled" : "Funding closed"}
-            </Button>
-          ) : (
-            <Button className="flex-1" variant="outline" asChild>
-              <Link href="/admin">Operator desk</Link>
-            </Button>
-          )}
-          <Button variant="outline" className="flex-1" asChild>
-            <Link href={`/deal/${deal.id}`}>Details</Link>
-          </Button>
-        </div>
+        <Button className="mt-auto w-full" asChild>
+          <Link href={`/deal/${deal.id}`}>Inspect & Fund</Link>
+        </Button>
       </CardContent>
-      {persona.id === "lp" && funding ? <InvestDialog deal={deal} open={open} onOpenChange={setOpen} /> : null}
     </Card>
   );
 }

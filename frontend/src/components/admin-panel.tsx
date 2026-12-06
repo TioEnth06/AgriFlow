@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAccount, usePublicClient, useReadContract, useWriteContract } from "wagmi";
@@ -11,78 +12,92 @@ import { Label } from "@/components/ui/label";
 import { useDeals } from "@/hooks/use-deals";
 import { agriTradeVaultAbi, mockUsdcAbi } from "@/lib/abi";
 import { usdcAddress, vaultAddress } from "@/lib/contracts";
-import { STATUS_STEPS, TRADE_DOMESTIC, TRADE_EXPORT, statusLabel } from "@/lib/deals";
-import { formatUsdc, parseUsdcInput, payoutFor, txMessage } from "@/lib/format";
+import {
+  STATUS_STEPS,
+  TRADE_DOMESTIC,
+  TRADE_EXPORT,
+  statusEnumKey,
+  statusLabel,
+  type Deal,
+} from "@/lib/deals";
+import { formatUsdc, parseUsdcInput, payoutFor, sepoliaTxUrl, shortAddress, txMessage, yieldAmount } from "@/lib/format";
 
 const fieldClass = "flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 
 export function AdminPanel() {
-  const { address } = useAccount();
+  const { address, isConnected } = useAccount();
+  const { openConnectModal } = useConnectModal();
   const { deals, mode, isOwner, owner, isLoading, contractsReady } = useDeals();
-
-  if (!address || mode !== "live" || !contractsReady) {
-    return (
-      <Locked
-        title="Connect the operator wallet"
-        body="Deal creation, milestone updates, and settlement are limited to the vault owner on Arbitrum Sepolia."
-      />
-    );
-  }
-
-  if (isLoading) return <p className="text-sm text-muted-foreground">Checking operator access…</p>;
-
-  if (!isOwner) {
-    return (
-      <Locked
-        title="Connect the operator wallet"
-        body={
-          owner
-            ? `This panel is restricted to ${owner}. The connected wallet is ${address}.`
-            : "The vault owner could not be read. Confirm the contract address and network."
-        }
-      />
-    );
-  }
+  const canWrite = Boolean(isConnected && isOwner && mode === "live" && contractsReady);
 
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Operator</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Admin Control Panel</h1>
         <p className="max-w-2xl text-muted-foreground">
-          Open a trade pool, record physical milestones, and deposit buyer principal plus yield to settle.
+          Originate PO-backed pools, log physical supply-chain milestones onchain, and execute buyer settlements.
         </p>
       </div>
+
+      {!isConnected ? (
+        <Banner
+          tone="warn"
+          message="Connect the AgriFlow curator wallet to execute state-changing transactions."
+          action={
+            <Button size="sm" onClick={() => openConnectModal?.()}>
+              Connect Wallet
+            </Button>
+          }
+        />
+      ) : isLoading && mode === "live" ? (
+        <p className="text-sm text-muted-foreground">Checking curator access…</p>
+      ) : !canWrite ? (
+        <Banner
+          tone="warn"
+          message={`View-Only Mode: Only the AgriFlow Curator Wallet (${owner ? shortAddress(owner) : "unavailable"}) can execute state-changing transactions.`}
+        />
+      ) : null}
+
       <div className="grid gap-4 lg:grid-cols-2">
-        <CreateDeal />
-        <AdvanceMilestone deals={deals} />
-        <SettleDeal deals={deals} />
+        <CreateDeal canWrite={canWrite} />
+        <AdvanceMilestone deals={deals} canWrite={canWrite} />
+        <SettleDeal deals={deals} canWrite={canWrite} />
       </div>
     </div>
   );
 }
 
-function Locked({ title, body }: { title: string; body: string }) {
+function Banner({
+  tone,
+  message,
+  action,
+}: {
+  tone: "warn";
+  message: string;
+  action?: React.ReactNode;
+}) {
   return (
-    <div className="space-y-4">
-      <h1 className="text-3xl font-semibold tracking-tight">Operator</h1>
-      <Card>
-        <CardHeader>
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{body}</CardDescription>
-        </CardHeader>
-      </Card>
+    <div
+      className={
+        tone === "warn"
+          ? "flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:text-amber-100"
+          : "rounded-lg border px-4 py-3 text-sm"
+      }
+    >
+      <p>{message}</p>
+      {action}
     </div>
   );
 }
 
-function CreateDeal() {
-  const [name, setName] = useState("Batch #01: Robusta Coffee Export");
-  const [commodity, setCommodity] = useState("Robusta Coffee");
+function CreateDeal({ canWrite }: { canWrite: boolean }) {
+  const [name, setName] = useState("Cocoa Beans Processing — Batch #03");
+  const [commodity, setCommodity] = useState("Fermented Cocoa Beans");
   const [target, setTarget] = useState("100000");
   const [yieldPct, setYieldPct] = useState("2.5");
   const [duration, setDuration] = useState("14");
   const [tradeType, setTradeType] = useState(String(TRADE_EXPORT));
-  const [docHash, setDocHash] = useState("ipfs://QmAgriFlowOfftake");
+  const [docHash, setDocHash] = useState("");
   const [pending, setPending] = useState(false);
   const { writeContractAsync } = useWriteContract();
   const publicClient = usePublicClient();
@@ -90,7 +105,7 @@ function CreateDeal() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!vaultAddress || !publicClient) return;
+    if (!canWrite || !vaultAddress || !publicClient) return;
     const targetAmount = parseUsdcInput(target);
     const bps = Math.round(Number(yieldPct) * 100);
     const days = Number(duration);
@@ -117,7 +132,9 @@ function CreateDeal() {
       });
       await publicClient.waitForTransactionReceipt({ hash });
       await queryClient.invalidateQueries();
-      toast.success("Trade pool created");
+      toast.success("Trade pool launched", {
+        action: { label: "View tx", onClick: () => window.open(sepoliaTxUrl(hash), "_blank") },
+      });
     } catch (error) {
       toast.error(txMessage(error));
     } finally {
@@ -128,38 +145,50 @@ function CreateDeal() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Create deal</CardTitle>
-        <CardDescription>Opens a pool in the funding status.</CardDescription>
+        <CardTitle>Create New Trade Pool</CardTitle>
+        <CardDescription>Launch a PO-backed pool in the Funding status.</CardDescription>
       </CardHeader>
       <CardContent>
         <form className="space-y-3" onSubmit={submit}>
-          <Field label="Name" htmlFor="deal-name">
-            <Input id="deal-name" value={name} onChange={(event) => setName(event.target.value)} />
+          <Field label="Deal Title" htmlFor="deal-name">
+            <Input id="deal-name" value={name} onChange={(event) => setName(event.target.value)} disabled={!canWrite} />
           </Field>
           <Field label="Commodity" htmlFor="deal-commodity">
-            <Input id="deal-commodity" value={commodity} onChange={(event) => setCommodity(event.target.value)} />
+            <Input
+              id="deal-commodity"
+              value={commodity}
+              onChange={(event) => setCommodity(event.target.value)}
+              disabled={!canWrite}
+            />
           </Field>
-          <Field label="Trade type" htmlFor="deal-trade-type">
+          <Field label="Trade Type" htmlFor="deal-trade-type">
             <select
               id="deal-trade-type"
               className={fieldClass}
               value={tradeType}
               onChange={(event) => setTradeType(event.target.value)}
+              disabled={!canWrite}
             >
-              <option value={TRADE_DOMESTIC}>Domestic - GRN/BAST</option>
-              <option value={TRADE_EXPORT}>Export - FOB/BL</option>
+              <option value={TRADE_DOMESTIC}>Domestic Factory Offtake (GRN/BAST)</option>
+              <option value={TRADE_EXPORT}>International Export (FOB/BL)</option>
             </select>
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Target (USDC)" htmlFor="deal-target">
-              <Input id="deal-target" inputMode="decimal" value={target} onChange={(event) => setTarget(event.target.value)} />
+            <Field label="Target Amount (USDC)" htmlFor="deal-target">
+              <Input id="deal-target" inputMode="decimal" value={target} onChange={(event) => setTarget(event.target.value)} disabled={!canWrite} />
             </Field>
-            <Field label="Fixed yield (%)" htmlFor="deal-yield">
-              <Input id="deal-yield" inputMode="decimal" value={yieldPct} onChange={(event) => setYieldPct(event.target.value)} />
+            <Field label="Fixed Yield (%)" htmlFor="deal-yield">
+              <Input id="deal-yield" inputMode="decimal" value={yieldPct} onChange={(event) => setYieldPct(event.target.value)} disabled={!canWrite} />
             </Field>
           </div>
-          <Field label="Duration (days)" htmlFor="deal-duration">
-            <select id="deal-duration" className={fieldClass} value={duration} onChange={(event) => setDuration(event.target.value)}>
+          <Field label="Cycle Duration (Days)" htmlFor="deal-duration">
+            <select
+              id="deal-duration"
+              className={fieldClass}
+              value={duration}
+              onChange={(event) => setDuration(event.target.value)}
+              disabled={!canWrite}
+            >
               {Array.from({ length: 15 }, (_, index) => index + 7).map((day) => (
                 <option key={day} value={day}>
                   {day}
@@ -167,11 +196,11 @@ function CreateDeal() {
               ))}
             </select>
           </Field>
-          <Field label="Offtake document hash" htmlFor="deal-hash">
-            <Input id="deal-hash" value={docHash} onChange={(event) => setDocHash(event.target.value)} />
+          <Field label="Offtake document hash (optional)" htmlFor="deal-hash">
+            <Input id="deal-hash" value={docHash} onChange={(event) => setDocHash(event.target.value)} disabled={!canWrite} placeholder="ipfs://…" />
           </Field>
-          <Button type="submit" disabled={pending}>
-            {pending ? "Creating…" : "Create pool"}
+          <Button type="submit" disabled={!canWrite || pending}>
+            {pending ? "Launching…" : "Launch Trade Pool"}
           </Button>
         </form>
       </CardContent>
@@ -179,7 +208,7 @@ function CreateDeal() {
   );
 }
 
-function AdvanceMilestone({ deals }: { deals: ReturnType<typeof useDeals>["deals"] }) {
+function AdvanceMilestone({ deals, canWrite }: { deals: Deal[]; canWrite: boolean }) {
   const movable = deals.filter((deal) => deal.status < 3);
   const [dealId, setDealId] = useState(movable[0] ? String(movable[0].id) : "");
   const [docHash, setDocHash] = useState("");
@@ -190,9 +219,13 @@ function AdvanceMilestone({ deals }: { deals: ReturnType<typeof useDeals>["deals
   const publicClient = usePublicClient();
   const queryClient = useQueryClient();
 
+  useEffect(() => {
+    if (selected && String(selected.id) !== dealId) setDealId(String(selected.id));
+  }, [selected, dealId]);
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!selected || !vaultAddress || !publicClient) return;
+    if (!canWrite || !selected || !vaultAddress || !publicClient) return;
     setPending(true);
     try {
       const hash = await writeContractAsync({
@@ -203,7 +236,9 @@ function AdvanceMilestone({ deals }: { deals: ReturnType<typeof useDeals>["deals
       });
       await publicClient.waitForTransactionReceipt({ hash });
       await queryClient.invalidateQueries();
-      toast.success(`Moved to ${statusLabel(nextStatus)}`);
+      toast.success(`Moved to ${statusEnumKey(nextStatus)}`, {
+        action: { label: "View tx", onClick: () => window.open(sepoliaTxUrl(hash), "_blank") },
+      });
       setDocHash("");
     } catch (error) {
       toast.error(txMessage(error));
@@ -215,50 +250,50 @@ function AdvanceMilestone({ deals }: { deals: ReturnType<typeof useDeals>["deals
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Advance milestone</CardTitle>
-        <CardDescription>One step at a time. Settlement is a separate action.</CardDescription>
+        <CardTitle>Update Supply Chain Milestone</CardTitle>
+        <CardDescription>Advance exactly one milestone. Settlement is a separate action.</CardDescription>
       </CardHeader>
       <CardContent>
         {movable.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No deals can move forward. Shipped deals are ready to settle.</p>
+          <p className="text-sm text-muted-foreground">No deals can move forward. POD-verified deals are ready to settle.</p>
         ) : (
           <form className="space-y-3" onSubmit={submit}>
-            <Field label="Deal" htmlFor="advance-deal">
+            <Field label="Select Active Deal" htmlFor="advance-deal">
               <select
                 id="advance-deal"
                 className={fieldClass}
                 value={selected ? String(selected.id) : ""}
                 onChange={(event) => setDealId(event.target.value)}
+                disabled={!canWrite}
               >
                 {movable.map((deal) => (
                   <option key={deal.id} value={deal.id}>
-                    {deal.id} · {deal.name}
+                    #{deal.id} · {deal.name} · {statusEnumKey(deal.status)}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="Next status" htmlFor="advance-status">
+            <Field label="Next Milestone Status" htmlFor="advance-status">
               <select id="advance-status" className={fieldClass} value={nextStatus} disabled>
                 {STATUS_STEPS.filter((step) => step.id > 0 && step.id < 4).map((step) => (
                   <option key={step.id} value={step.id}>
-                    {step.label}
+                    {step.enumKey}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field
-              label={selected?.tradeType === TRADE_DOMESTIC ? "GRN / BAST hash" : "Bill of lading hash"}
-              htmlFor="advance-hash"
-            >
+            <p className="text-xs text-muted-foreground">{statusLabel(nextStatus)}</p>
+            <Field label="Document Verification Hash / Reference" htmlFor="advance-hash">
               <Input
                 id="advance-hash"
-                placeholder="ipfs://… (optional)"
+                placeholder="GRN-2026-104 | Weighbridge Verified"
                 value={docHash}
                 onChange={(event) => setDocHash(event.target.value)}
+                disabled={!canWrite}
               />
             </Field>
-            <Button type="submit" disabled={pending || !selected}>
-              {pending ? "Updating…" : "Update milestone"}
+            <Button type="submit" disabled={!canWrite || pending || !selected}>
+              {pending ? "Updating…" : "Update Milestone Onchain"}
             </Button>
           </form>
         )}
@@ -267,28 +302,44 @@ function AdvanceMilestone({ deals }: { deals: ReturnType<typeof useDeals>["deals
   );
 }
 
-function SettleDeal({ deals }: { deals: ReturnType<typeof useDeals>["deals"] }) {
+function SettleDeal({ deals, canWrite }: { deals: Deal[]; canWrite: boolean }) {
   const ready = useMemo(() => deals.filter((deal) => deal.status === 3 && deal.raisedAmount > 0n), [deals]);
   const [dealId, setDealId] = useState(ready[0] ? String(ready[0].id) : "");
-  const [pending, setPending] = useState<"mint" | "settle" | null>(null);
+  const [pending, setPending] = useState<"mint" | "approve" | "settle" | null>(null);
   const selected = ready.find((deal) => String(deal.id) === dealId) ?? ready[0];
+  const principal = selected?.raisedAmount ?? 0n;
+  const yieldDue = selected ? yieldAmount(selected.raisedAmount, selected.yieldBps) : 0n;
   const payout = selected ? payoutFor(selected.raisedAmount, selected.yieldBps) : 0n;
   const { address } = useAccount();
   const { writeContractAsync } = useWriteContract();
   const publicClient = usePublicClient();
   const queryClient = useQueryClient();
 
-  const { data: balance } = useReadContract({
+  const { data: balance, refetch: refetchBalance } = useReadContract({
     address: usdcAddress,
     abi: mockUsdcAbi,
     functionName: "balanceOf",
     args: address ? [address] : undefined,
     query: { enabled: Boolean(address && usdcAddress && selected) },
   });
+  const { data: allowance, refetch: refetchAllowance } = useReadContract({
+    address: usdcAddress,
+    abi: mockUsdcAbi,
+    functionName: "allowance",
+    args: address && vaultAddress ? [address, vaultAddress] : undefined,
+    query: { enabled: Boolean(address && usdcAddress && vaultAddress && selected) },
+  });
+
   const spendable = typeof balance === "bigint" ? balance : 0n;
+  const approved = typeof allowance === "bigint" ? allowance : 0n;
+  const needsApproval = payout > 0n && approved < payout;
+
+  useEffect(() => {
+    if (selected && String(selected.id) !== dealId) setDealId(String(selected.id));
+  }, [selected, dealId]);
 
   async function mint() {
-    if (!address || !usdcAddress || !publicClient || payout === 0n) return;
+    if (!canWrite || !address || !usdcAddress || !publicClient || payout === 0n) return;
     setPending("mint");
     try {
       const hash = await writeContractAsync({
@@ -298,8 +349,33 @@ function SettleDeal({ deals }: { deals: ReturnType<typeof useDeals>["deals"] }) 
         args: [address, payout],
       });
       await publicClient.waitForTransactionReceipt({ hash });
+      await refetchBalance();
       await queryClient.invalidateQueries();
-      toast.success("Settlement USDC minted");
+      toast.success("Settlement USDC minted", {
+        action: { label: "View tx", onClick: () => window.open(sepoliaTxUrl(hash), "_blank") },
+      });
+    } catch (error) {
+      toast.error(txMessage(error));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function approve() {
+    if (!canWrite || !usdcAddress || !vaultAddress || !publicClient || payout === 0n) return;
+    setPending("approve");
+    try {
+      const hash = await writeContractAsync({
+        address: usdcAddress,
+        abi: mockUsdcAbi,
+        functionName: "approve",
+        args: [vaultAddress, payout],
+      });
+      await publicClient.waitForTransactionReceipt({ hash });
+      await refetchAllowance();
+      toast.success("Repayment USDC approved", {
+        action: { label: "View tx", onClick: () => window.open(sepoliaTxUrl(hash), "_blank") },
+      });
     } catch (error) {
       toast.error(txMessage(error));
     } finally {
@@ -308,25 +384,20 @@ function SettleDeal({ deals }: { deals: ReturnType<typeof useDeals>["deals"] }) 
   }
 
   async function settle() {
-    if (!selected || !vaultAddress || !usdcAddress || !publicClient) return;
+    if (!canWrite || !selected || !vaultAddress || !publicClient) return;
     setPending("settle");
     try {
-      const approveHash = await writeContractAsync({
-        address: usdcAddress,
-        abi: mockUsdcAbi,
-        functionName: "approve",
-        args: [vaultAddress, payout],
-      });
-      await publicClient.waitForTransactionReceipt({ hash: approveHash });
-      const settleHash = await writeContractAsync({
+      const hash = await writeContractAsync({
         address: vaultAddress,
         abi: agriTradeVaultAbi,
         functionName: "settleDeal",
         args: [BigInt(selected.id)],
       });
-      await publicClient.waitForTransactionReceipt({ hash: settleHash });
+      await publicClient.waitForTransactionReceipt({ hash });
       await queryClient.invalidateQueries();
-      toast.success("Deal settled");
+      toast.success("Settlement deposited — claims unlocked", {
+        action: { label: "View tx", onClick: () => window.open(sepoliaTxUrl(hash), "_blank") },
+      });
     } catch (error) {
       toast.error(txMessage(error));
     } finally {
@@ -337,35 +408,64 @@ function SettleDeal({ deals }: { deals: ReturnType<typeof useDeals>["deals"] }) 
   return (
     <Card className="lg:col-span-2">
       <CardHeader>
-        <CardTitle>Settle deal</CardTitle>
-        <CardDescription>Deposits raised principal plus the fixed yield, then marks the pool settled.</CardDescription>
+        <CardTitle>Buyer Settlement & Yield Distribution</CardTitle>
+        <CardDescription>Deposit principal plus fixed yield so investors can claim from Portfolio.</CardDescription>
       </CardHeader>
       <CardContent>
         {ready.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No shipped deals are waiting for buyer funds.</p>
+          <p className="text-sm text-muted-foreground">No POD-verified deals are waiting for buyer funds.</p>
         ) : (
-          <div className="space-y-3">
-            <Field label="Deal" htmlFor="settle-deal">
-              <select id="settle-deal" className={fieldClass} value={selected ? String(selected.id) : ""} onChange={(event) => setDealId(event.target.value)}>
+          <div className="space-y-4">
+            <Field label="Select Deal to Settle" htmlFor="settle-deal">
+              <select
+                id="settle-deal"
+                className={fieldClass}
+                value={selected ? String(selected.id) : ""}
+                onChange={(event) => setDealId(event.target.value)}
+                disabled={!canWrite}
+              >
                 {ready.map((deal) => (
                   <option key={deal.id} value={deal.id}>
-                    {deal.id} · {deal.name}
+                    #{deal.id} · {deal.name}
                   </option>
                 ))}
               </select>
             </Field>
+
+            <dl className="grid gap-2 rounded-md border border-border bg-muted/40 p-4 text-sm sm:grid-cols-3">
+              <div>
+                <dt className="text-muted-foreground">Raised Principal</dt>
+                <dd className="font-mono text-base font-medium">${formatUsdc(principal)} USDC</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Required Yield Payout</dt>
+                <dd className="font-mono text-base font-medium">${formatUsdc(yieldDue)} USDC</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Total Repayment Required</dt>
+                <dd className="font-mono text-base font-medium">${formatUsdc(payout)} USDC</dd>
+              </div>
+            </dl>
+
             <p className="text-sm text-muted-foreground">
-              Buyer payment due: <span className="font-mono text-foreground">{formatUsdc(payout)} USDC</span>
-              {" · "}
               Operator balance <span className="font-mono text-foreground">{formatUsdc(spendable)} USDC</span>
+              {" · "}
+              Allowance <span className="font-mono text-foreground">{formatUsdc(approved)} USDC</span>
             </p>
+
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" disabled={pending !== null || spendable >= payout} onClick={mint}>
+              <Button type="button" variant="outline" disabled={!canWrite || pending !== null || spendable >= payout} onClick={mint}>
                 {pending === "mint" ? "Minting…" : "Mint settlement USDC"}
               </Button>
-              <Button type="button" disabled={pending !== null || spendable < payout} onClick={settle}>
-                {pending === "settle" ? "Settling…" : "Approve and settle"}
-              </Button>
+              {needsApproval ? (
+                <Button type="button" disabled={!canWrite || pending !== null || spendable < payout} onClick={approve}>
+                  {pending === "approve" ? "Approving…" : "Approve Repayment USDC"}
+                </Button>
+              ) : (
+                <Button type="button" disabled={!canWrite || pending !== null || spendable < payout || payout === 0n} onClick={settle}>
+                  {pending === "settle" ? "Settling…" : "Deposit Settlement & Unlock Claims"}
+                </Button>
+              )}
             </div>
           </div>
         )}

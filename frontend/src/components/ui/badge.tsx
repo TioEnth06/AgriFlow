@@ -11,6 +11,9 @@ const badgeVariants = cva(
         secondary: "border-transparent bg-secondary text-secondary-foreground",
         outline: "border-border text-foreground",
         success: "border-transparent bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
+        domestic: "border-transparent bg-sky-500/15 text-sky-800 dark:text-sky-300",
+        export: "border-transparent bg-violet-500/15 text-violet-800 dark:text-violet-300",
+        claim: "border-transparent bg-emerald-600 text-white",
       },
     },
     defaultVariants: {

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -16,8 +16,32 @@ import { contractsReady, FAUCET_AMOUNT, usdcAddress } from "@/lib/contracts";
 import { txMessage } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+const APP_TABS = [
+  { href: "/app", label: "Pool Marketplace", id: "marketplace" },
+  { href: "/app?tab=portfolio", label: "Portfolio", id: "portfolio" },
+] as const;
+
 export function Navbar() {
+  return (
+    <Suspense fallback={<NavbarShell />}>
+      <NavbarContent />
+    </Suspense>
+  );
+}
+
+function NavbarShell({ children }: { children?: React.ReactNode }) {
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
+      <div className="mx-auto flex min-h-[var(--header-height)] w-full max-w-6xl flex-wrap items-center gap-3 px-4 py-2">
+        {children}
+      </div>
+    </header>
+  );
+}
+
+function NavbarContent() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const { address, chainId, isConnected } = useAccount();
@@ -32,6 +56,8 @@ export function Navbar() {
   const onSepolia = chainId === arbitrumSepolia.id;
   const canMint = Boolean(isConnected && onSepolia && contractsReady && usdcAddress && address);
   const onAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
+  const onAppSurface = pathname === "/app" || pathname.startsWith("/app/") || pathname.startsWith("/deal/");
+  const activeTab = pathname === "/app" && searchParams.get("tab") === "portfolio" ? "portfolio" : pathname === "/app" ? "marketplace" : null;
 
   async function mintFaucet() {
     if (!address || !usdcAddress || !publicClient) return;
@@ -54,59 +80,81 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 h-[var(--header-height)] border-b border-border bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-full w-full max-w-6xl flex-wrap items-center gap-3 px-4">
-        <Link href="/" className="mr-2 flex items-center gap-2 transition-opacity duration-200 hover:opacity-90">
-          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
-            A
-          </span>
-          <span className="text-sm font-semibold tracking-tight">AgriFlow Protocol</span>
-        </Link>
+    <NavbarShell>
+      <Link href="/" className="mr-2 flex items-center gap-2 transition-opacity duration-200 hover:opacity-90">
+        <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
+          A
+        </span>
+        <span className="text-sm font-semibold tracking-tight">AgriFlow Protocol</span>
+      </Link>
 
-        <nav className="flex items-center gap-1">
-          {onAdmin ? (
-            <Link
-              href="/app"
-              className="cursor-pointer rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground"
-            >
-              Back to App
-            </Link>
-          ) : null}
-        </nav>
-
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-          {isConnected && !onSepolia ? (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={isSwitching}
-              onClick={() => switchChain({ chainId: arbitrumSepolia.id })}
-            >
-              Switch to Arbitrum Sepolia
-            </Button>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground">
-              <span className={cn("h-1.5 w-1.5 rounded-full", onSepolia ? "bg-emerald-500" : "bg-muted-foreground")} />
-              Arbitrum Sepolia
-            </span>
-          )}
-
-          <Button variant="outline" size="sm" disabled={!canMint || minting} onClick={mintFaucet}>
-            {minting ? "Minting…" : "Get 10,000 Test USDC"}
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Toggle color theme"
-            onClick={() => setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark")}
+      <nav className="flex flex-1 items-center gap-2">
+        {onAdmin ? (
+          <Link
+            href="/app"
+            className="cursor-pointer rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground"
           >
-            {mounted && resolvedTheme === "light" ? <Moon /> : <Sun />}
-          </Button>
+            Back to App
+          </Link>
+        ) : null}
 
-          <ConnectButton chainStatus="none" showBalance={false} accountStatus="address" />
-        </div>
+        {onAppSurface ? (
+          <div
+            role="tablist"
+            aria-label="App sections"
+            className="flex w-full max-w-md gap-1 rounded-lg border border-border bg-muted/40 p-1 sm:w-fit"
+          >
+            {APP_TABS.map((item) => {
+              const selected = activeTab === item.id;
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  role="tab"
+                  aria-selected={selected}
+                  id={`tab-${item.id}`}
+                  className={cn(
+                    "min-h-9 flex-1 cursor-pointer rounded-md px-3 py-1.5 text-center text-sm font-medium transition-colors duration-200 sm:flex-none sm:px-4",
+                    selected
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:bg-background/60 hover:text-foreground"
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        ) : null}
+      </nav>
+
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        {isConnected && !onSepolia ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={isSwitching}
+            onClick={() => switchChain({ chainId: arbitrumSepolia.id })}
+          >
+            Switch to Arbitrum Sepolia
+          </Button>
+        ) : null}
+
+        <Button variant="outline" size="sm" disabled={!canMint || minting} onClick={mintFaucet}>
+          {minting ? "Minting…" : "Get 10,000 Test USDC"}
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Toggle color theme"
+          onClick={() => setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark")}
+        >
+          {mounted && resolvedTheme === "light" ? <Moon /> : <Sun />}
+        </Button>
+
+        <ConnectButton chainStatus="none" showBalance={false} accountStatus="address" />
       </div>
-    </header>
+    </NavbarShell>
   );
 }

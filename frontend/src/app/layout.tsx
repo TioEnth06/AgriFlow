@@ -1,20 +1,22 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
+import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "@rainbow-me/rainbowkit/styles.css";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { SiteChrome } from "@/components/site-chrome";
 
-const geistSans = localFont({
-  src: "./fonts/GeistVF.woff",
-  variable: "--font-geist-sans",
-  weight: "100 900",
+const plexSans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-plex-sans",
+  display: "swap",
 });
 
-const geistMono = localFont({
-  src: "./fonts/GeistMonoVF.woff",
-  variable: "--font-geist-mono",
-  weight: "100 900",
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-plex-mono",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -22,13 +24,14 @@ export const metadata: Metadata = {
     default: "AgriFlow Protocol",
     template: "%s · AgriFlow Protocol",
   },
-  description: "Onchain agricultural trade finance on Arbitrum Sepolia. Fund short-cycle commodity pools and earn a fixed yield at buyer settlement.",
+  description:
+    "Unlocking agricultural supply chains with instant onchain liquidity. PO-backed USDC trade finance vaults on Arbitrum.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.variable} ${geistMono.variable} min-h-screen bg-background font-sans text-foreground antialiased`}>
+      <body className={`${plexSans.variable} ${plexMono.variable} min-h-screen bg-background font-sans text-foreground antialiased`}>
         <Providers>
           <SiteChrome>{children}</SiteChrome>
         </Providers>

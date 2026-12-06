@@ -54,9 +54,9 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
-        <Link href="/" className="mr-2 flex items-center gap-2">
+    <header className="sticky top-0 z-40 h-[var(--header-height)] border-b border-border bg-background/90 backdrop-blur">
+      <div className="mx-auto flex h-full w-full max-w-6xl flex-wrap items-center gap-3 px-4">
+        <Link href="/" className="mr-2 flex items-center gap-2 transition-opacity duration-200 hover:opacity-90">
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
             A
           </span>
@@ -67,7 +67,7 @@ export function Navbar() {
           {onAdmin ? (
             <Link
               href="/app"
-              className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="cursor-pointer rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground"
             >
               Back to App
             </Link>

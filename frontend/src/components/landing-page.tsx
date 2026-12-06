@@ -126,7 +126,7 @@ export function LandingPage() {
               <a
                 key={item.href}
                 href={item.href}
-                className="rounded-md px-3 py-2 text-sm text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
+                className="cursor-pointer rounded-md px-3 py-2 text-sm text-slate-300 transition-colors duration-200 hover:bg-white/5 hover:text-white"
               >
                 {item.label}
               </a>
@@ -136,7 +136,7 @@ export function LandingPage() {
           <div className="ml-auto">
             <Link
               href="/app"
-              className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-500"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors duration-200 hover:bg-emerald-500"
             >
               Launch App
               <ArrowUpRight className="h-4 w-4" />
@@ -151,7 +151,7 @@ export function LandingPage() {
             <p className="inline-flex rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-300">
               Real-World Agricultural Trade Finance on Arbitrum
             </p>
-            <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-5xl sm:leading-[1.08]">
+            <h1 className="text-balance text-4xl font-semibold tracking-tight text-white sm:text-5xl sm:leading-[1.08]">
               Unlocking Agricultural Supply Chains with Instant Onchain Liquidity.
             </h1>
             <p className="max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
@@ -161,14 +161,14 @@ export function LandingPage() {
             <div className="flex flex-wrap gap-3 pt-2">
               <Link
                 href="/app"
-                className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-500"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-emerald-500"
               >
                 Launch App
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
               <a
                 href="#how-it-works"
-                className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-white/10"
               >
                 Explore How It Works
               </a>
@@ -179,9 +179,9 @@ export function LandingPage() {
         <section className="relative mx-auto w-full max-w-6xl px-4 pb-20">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {TRACTION.map((item) => (
-              <div
+                <div
                 key={item.label}
-                className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors duration-200 hover:border-emerald-500/25"
               >
                 <p className="font-mono text-2xl font-semibold tracking-tight text-white">{item.value}</p>
                 <p className="mt-2 text-sm font-medium text-emerald-300">{item.label}</p>
@@ -283,10 +283,10 @@ export function LandingPage() {
                 </p>
                 <Link
                   href="/app"
-                  className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-500"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-emerald-500"
                 >
                   Launch App
-                  <ArrowUpRight className="h-4 w-4" />
+                  <ArrowUpRight className="h-4 w-4" aria-hidden />
                 </Link>
               </div>
             </div>

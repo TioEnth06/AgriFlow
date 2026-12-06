@@ -11,3 +11,5 @@ coverage/
 next-env.d.ts
 frontend/.next/
 frontend/out/
+__pycache__/
+*.pyc

@@ -25,7 +25,7 @@ import { formatUsdc, parseUsdcInput, payoutFor, sepoliaTxUrl, shortAddress, txMe
 const fieldClass = "flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 
 export function AdminPanel() {
-  const { address, isConnected } = useAccount();
+  const { isConnected } = useAccount();
   const { openConnectModal } = useConnectModal();
   const { deals, mode, isOwner, owner, isLoading, contractsReady } = useDeals();
   const canWrite = Boolean(isConnected && isOwner && mode === "live" && contractsReady);

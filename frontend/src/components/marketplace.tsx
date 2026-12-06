@@ -66,8 +66,8 @@ export function Marketplace() {
   return (
     <div className="space-y-8">
       <div className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">Trade Finance Marketplace</h1>
-        <p className="max-w-2xl text-muted-foreground">
+        <h1 className="text-balance text-3xl font-semibold tracking-tight">Trade Finance Marketplace</h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
           Short-cycle commodity pools. Deposit Mock USDC, then claim principal and yield after buyer settlement.
         </p>
         <p className="max-w-2xl text-sm font-medium text-foreground">{BACKING}</p>
@@ -115,8 +115,10 @@ export function Marketplace() {
               role="tab"
               aria-selected={selected}
               className={cn(
-                "rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                selected ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                "min-h-10 cursor-pointer rounded-md px-3 py-2 text-sm font-medium transition-colors duration-200",
+                selected
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:bg-background/60 hover:text-foreground"
               )}
               onClick={() => setFilter(item.id)}
             >

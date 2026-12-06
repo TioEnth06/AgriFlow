@@ -18,7 +18,7 @@ export function DealCard({ deal }: { deal: Deal }) {
   const tradeVariant = deal.tradeType === TRADE_DOMESTIC ? "domestic" : "export";
 
   return (
-    <Card className="flex h-full flex-col overflow-hidden">
+    <Card className="flex h-full flex-col overflow-hidden transition-shadow duration-200 hover:shadow-md">
       <CommodityArt commodity={deal.commodity} className="h-24 rounded-none" />
       <CardHeader className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">

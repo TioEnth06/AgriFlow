@@ -123,8 +123,10 @@ export function Portfolio({ poolsHref = "/app" }: { poolsHref?: string }) {
               role="tab"
               aria-selected={selected}
               className={cn(
-                "rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                selected ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                "min-h-10 cursor-pointer rounded-md px-3 py-2 text-sm font-medium transition-colors duration-200",
+                selected
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:bg-background/60 hover:text-foreground"
               )}
               onClick={() => setFilter(item.id)}
             >
